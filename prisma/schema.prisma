@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         String     @id @default(cuid())
+  email      String     @unique
+  name       String
+  phone      String?
+  agency     String?
+  password   String
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  properties Property[]
+}
+
+model Property {
+  id          String     @id @default(cuid())
+  shareToken  String     @unique @default(cuid())
+
+  // Address
+  address     String
+  streetName  String
+  houseNumber String
+  zipCode     String
+  city        String
+  municipality String?
+
+  // DAWA IDs for cross-referencing
+  dawaId      String?    // DAWA address UUID
+  bfeNumber   String?    // BFE (Bygningsejendom, Fast Ejendom) number
+
+  // Data from public registries (stored as JSON)
+  bbrData          String?   // BBR building & unit data (JSON)
+  oisData          String?   // OIS/Datafordeler property data (JSON)
+  tinglysningData  String?   // Land registry data (JSON)
+
+  // Metadata
+  status      String     @default("draft")   // draft | published
+  notes       String?                        // Agent's internal notes
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  userId      String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  documents   Document[]
+}
+
+model Document {
+  id          String   @id @default(cuid())
+  name        String
+  type        String                          // pdf | image | other
+  mimeType    String?
+  source      String   @default("manual")     // manual | bbr | ois | tinglysning
+  filePath    String?                         // local file path
+  url         String?                         // external URL
+  sizeBytes   Int?
+  createdAt   DateTime @default(now())
+
+  propertyId  String
+  property    Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+}
